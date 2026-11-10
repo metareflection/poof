@@ -537,9 +537,9 @@ but modular definitions can only be on the right and on the left must be a modul
 
 The difficulty of synthesizing a modular definition is known as
 the “diamond problem” @~cite{Bracha1992 Taivalsaari1996}@xnote[":"]{
-  Bracha says (on Twitter) he didn’t invent the term “diamond problem”,
+  Bracha says (on Twitter, 2026) he didn’t invent the term “diamond problem”,
   that must have already circulated in the C++ community;
-  his thesis quotes Bertrand Meyer who talks of “repeated inheritance”.
+  his 1990 thesis quotes Bertrand Meyer who talks of “repeated inheritance”.
 }
 Consider a specification C with two parents B1 and B2 that both have a common parent A.
 The contribution from A has already been baked into the modular definitions of each of B1 and B2;

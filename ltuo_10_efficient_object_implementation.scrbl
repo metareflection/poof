@@ -14,14 +14,39 @@
   Computer scientists see things simultaneously at the low level and the high level.
     @|#:-"Donald Knuth"|
 }
-The efficient implementation of object systems, and more broadly,
-the efficient implementation of programming languages, of which these systems are but an aspect,
-is far too vast a topic for this chapter to cover in detail.
-My goal will be to give you a quick overview of this topic,
-point at low-hanging fruit, warn about the most common pitfalls,
-and convey some underappreciated perspectives from which to think about it.
-You won’t have all the solutions after reading this chapter,
-but you will hopefully know where and how to look for them.
+The efficient implementation of object systems is far too vast a topic
+for this chapter to cover in detail:
+from source language to source language, from object system to object system,
+and from target machine to target machine,
+there are too many moving parts, variants and parameters,
+the relative importance of which change quickly over time;
+such that the details that work in one case don’t apply to the others,
+and a complete working example for one system would take a lot of space in the book,
+yet not be of much help to any reader’s future implementation.
+
+Instead of a long catalog of techniques that will be obsolete
+before the notional ink on the book’s pages is dry,
+I will thus take a completely different approach:
+explaining how to @emph{think} about the efficient implementation of objects.
+The main theses of this chapter are as follows:
+@itemize[
+  @item{
+    @principle{Efficient implementation is best understood
+      in terms of general semantic-driven transformations}.
+      These transformations are not specific to objects,
+      but apply as-is to the semantics of objects,
+      as studied in previous chapters.}
+  @item{
+    @principle{Higher efficiency can be achieved with a modularly extensible encoding
+      of the implementation of objects, which is commonly called a “meta-object protocol”.}
+      I personally prefer the term @emph{back-object protocol};
+      I will briefly explain my terminology.}]
+
+If what you’re looking for is a bag of tricks, then
+look at the papers I cite; or ask your friendly neighborhood AI:
+it was trained on those papers as well as on
+the implementations of many actual languages and object systems,
+that use those published tricks, as well as many unpublished ones.
 
 @section[#:tag "TMoI"]{The Meaning of Implementation}
 @epigraph{
@@ -66,7 +91,7 @@ this correspondence must satisfy various properties that can be formalized logic
 Most importantly, some (not all) of the concrete states will be “observable”,
 and will each have an abstract state that it “implements”.
 But most concrete states will not have any abstract state they implement;
-they will be “intermediate” concrete states between two observable hyper states,
+they will be “intermediate” concrete states between two observable concrete states,
 or plain invalid concrete states that should never be reached by the implementation (if correct).
 
 Thus, the two systems may have very different sets of states and interactions overall,
@@ -693,7 +718,7 @@ and be ready to fall back to less efficient but more general algorithms.
 And in the words of Butler Lampson: @principle{Handle normal and worst case separately}
 @~cite{Lampson1983}.
 Use a more efficient algorithm @emph{most of the time},
-being careful to guards its use with checks that the preconditions
+being careful to guard its use with checks that the preconditions
 for the validity of the more efficient algorithm still hold.
 Those checks can often be moved outside of performance-critical loops.
 (Indeed in the case of second-class records themselves,
@@ -1055,11 +1080,7 @@ Either way, as far as OO and other pure functional concepts go,
 I will return to this point in a more general setting
 when discussing side effects in towers of implementation. @; TODO secref
 
-@XXXX{XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX}
-
 @section{Dimensions of Modular Computations}
-
-TODO: This is a prelude to the MOP, where these can be configured in a modular extensible way!
 
 The preceding representations illustrate several dimensions of a larger design space.
 Object initialization actually encompasses the full generality of modular computation:
@@ -1090,11 +1111,18 @@ These are not successive grades of sophistication,
 but somewhat independent dimensions.
 They still interact in ways that make
 some combinations cheaper or more expensive than others:
-For instance, a uniform data representation that supports suspensions
+for instance, a uniform data representation that supports suspensions
 may make it cheap to adopt dynamic availability of partial results at a fine granularity.
 The most appropriate combination depends on the precise semantics being implemented,
-and the last dimension makes explicit the boundary between which part of the overall semantics
-is to be provided by an implementation layer vs by the client layers above.
+and the last dimension makes explicit
+which part of the overall semantics an implementation layer provides,
+and which it leaves to the client layers above.
+
+I make no claim that these dimensions exhaust the design space;
+I only claim that they describe historically relevant tradeoffs and low-hanging fruits.
+Moreover, I will later explain how reifying these dimensions and their combinations
+can itself be an important implementation technique (@secref{MOP}).
+
 
 @subsection{Availability of Partial Results}
 
@@ -1412,21 +1440,82 @@ of interactions with lower-level subsystems. @; TODO secref
   A programming language is low level when its programs require attention to the irrelevant.
   @|#:-"Alan Perlis"|
 }
-@subsubsection{Semantics Second}
+Every technique in the previous dimensions trades an invariant for performance.
+The question then is who enforces each invariant:
+the implementation layer under consideration, or layers above, or below?
 
-The above dimensions each offered a menu of techniques you could apply
+For instance, many OO languages expose memory allocation and field assignment
+as building blocks of their imperative object initialization protocols.
+I explained at length how such a protocol
+does not by itself implement the lazy modular semantics of pure OO,
+but only provides tools with which to implement it (@secref{IRS}).
+In a strong sense then, these languages do not by themselves implement
+the full range of the pure OO semantics I have been discussing.
+Yet, they are otherwise generally recognized as OO languages.
+
+One way to look at it is that these languages indeed are not fully OO,
+since part of the expected OO semantics is left external to the language,
+as incompletely automated tooling and design patterns.
+Their modular extensibility is second-and-a-half-class (partly external),
+rather than either second-class or first-class modular extensibility (fully internal).
+To be clear, this is still much better than fourth-class modular extensibility,
+i.e. no support at all except in the programmer’s head.
+
+Another way to look at it is that such a language is but an interface between
+layers of an overall system that may fully implement all the OO it uses;
+the layers below, i.e. the language processor (e.g. interpreter or compiler)
+and the virtual machines on top of which it runs,
+contribute lower-level infrastructure, while layers above will provide high-level invariants
+that they are better equipped to handle—at least if the layering is well-designed
+(@secref{TMoI}).
+And these layers above may be wholly written by hand by humans indeed, but need not be:
+they may involve automation by libraries of functions and macros
+or by compilers for higher-level languages;
+or they may involve semi-automation by some form of AI
+(which might perform better on average, but guarantees neither completeness nor soundness).
+
+More generally, I think of each layer as providing some invariants
+(logical properties of the overall programming system)
+while requiring the other layers to provide those other invariants it needs to do its job.
+And that’s an important dimension of design:
+how to divide responsibilities for those invariants between layers,
+and which are the invariants required or provided by each specific layer—and,
+in an extensible model, which invariants are inherited from a layer being extended,
+or overridden by a layer extension.
+The very idea of layers of implementation is that each layer only needs to solve
+one or a few issues, while leaving other issues to be solved by layers above or below it.
+No layer has to fully solve them all.
+
+In the next section, I will expand specifically on the challenges of this last dimension.
+
+@section{Division of Semantic Labor} @; Negotiating Abstraction Boundaries
+
+@subsection{Semantics Second}
+
+The above dimensions, save the last, each offered a menu of techniques you could apply
 to achieve more performance in computing OO programs...
 in exchange for invariants that would have to be enforced somehow.
-Now here’s the rub: when you pursue one of these techniques,
-who is responsible for enforcing the necessary invariant:
-the “system”, or the “user”?
+The last dimension then offered to explicitly design
+who is responsible for enforcing each of the necessary invariants:
+the “system”, or the “user” of the language at the interface of each layer.
 
-In my @emph{semantics first} approach, the obvious reply is that
-the only 100% “correct” answer is: the system.
+In the @emph{semantics first} approach, the obvious reply is that
+the only 100% correct—sound and complete—answer is: the system.
 Otherwise, the system is not even implementing the semantics that matters!
 As for discovering optimization invariants dynamically or enforcing them statically,
-the only 100% “correct” answer is: dynamically.
-Or else you're cheating by only implementing the semantics in the necessarily limited easy cases
+the only 100% correct answer is: dynamically.
+At least these are the answers for first-class OO@xnote["."]{
+  For second-class OO, these answers should apply to the metaprogram that uses OO
+  and generates the non-OO code to be used at the next stage:
+  it should not be constrained by the analysis from a fixed metametaprogram
+  in what modular extensibility it can offer.
+  Thus, for instance, in a theorem prover that might not directly support OO
+  in its base language (due to termination issues with arbitrary open recursion),
+  OO metaprogrammers should be able to provide required termination proofs
+  with a user-provided tactic
+  rather than a single system-provided tactic that rejects the metaprogram if it fails.
+}
+Otherwise you’re cheating by only implementing the semantics in the necessarily limited easy cases
 that your static analysis recognizes, while dropping the ball when the going gets tough.
 Anything else is 100% wrong.
 
@@ -1440,11 +1529,16 @@ Forgoing the ability to efficiently implement that which you really mean
 just so a semantic system can be implemented in a 100% correct way
 is just a case of sacrificing the ends to the means.
 
-One way of reframing things is that the @emph{actual} system is more than
-one particular layer of implementation.
-The user and the programmer are part of this larger system,
-as well as the underlying software system they use.
-And the implementation of this larger system that matters is divided into layers.
+Purists should consider that no finite computer system can ever implement
+any of their infinite calculi in a 100% correct way, and either forsake their absurd mandates,
+or forsake computing altogether.
+By contrast, the layered approach I have been proposing accommodates the limitations
+of computer hardware as well as software.
+No piece of software has to be complete, only complete enough for the job at hand;
+and sound within its limits.
+The @emph{actual} system is more than one particular layer of implementation;
+and it includes the user and the programmer as well as the underlying software system they use.
+The implementation of this larger system is what matters, and can be usefully divided into layers.
 Some layers are implemented by software algorithms, other layers below by electronic hardware,
 and yet other layers above by humans... or AIs.
 Each layer contributes to the larger semantics by trading invariants for behavior
@@ -1458,9 +1552,12 @@ ignoring the cost of getting it right, is a common failure mode for experts.
 Not focusing enough on the same layer and not caring about its correctness,
 ignoring the cost of getting it wrong, is a common failure mode for non-experts.
 In both cases, the issue is a myopia wherein everyone fails to look at the bigger picture,
-because it involves uncomfortable areas one doesn’t understand—and doesn’t personally care about.
+because it involves uncomfortable areas one doesn’t understand
+and often doesn’t personally care to understand.
 
-@subsubsection{Layering Negotiations}
+@subsection{Layering Negotiations}
+
+@XXXX{XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX}
 
 Inasmuch as this chapter @emph{does} advocate “semantics first”,
 the slogan should not be understood as putting
@@ -1524,11 +1621,12 @@ and digging down from those concepts to code that runs on existing hardware take
 Once the abstraction level has been accepted, it decides
 what the implementer below is responsible for automating, and
 what the user, programmer, AI or algorithmic layer above is responsible for providing—both
-in terms of semantic gap between the “actual intended behavior” above,
+in terms of semantic gap between the “actual intended behavior” above and
+
 and in terms of invariants expected by the implementation below.
 
 
-@subsubsection{Defaulting and Reneg...otiating}
+@subsection{Defaulting and Reneg...otiating}
 @epigraph{
   [In Lisp, as compared to other languages]
   You can get fast programs, but you have to work for them.
@@ -1589,7 +1687,7 @@ he pays serious money to fund development.
 But the same individual user has the option to exit @; TODO cite Hirschman1970 Vetter2006 Viseur2021
 and stop using your software, and use a competitor,
 and possibly fork your project (if opensource),
-or restart a competiting project from scratch (easier than ever with AI).
+or restart a competing project from scratch (easier than ever with AI).
 On the other hand, as per Hyrum’s Law @~cite{Wright2018}, @; TODO cite Winters2020 Harrand2022
 given enough success with enough users,
 every change in your software, as much of an improvement as it may be,
@@ -1615,10 +1713,11 @@ especially when insufficient care was taken to test software on the other side,
 and ensure either backward compatibility or at least a seamless, modular, migration path.
 Even changes that are undoubtedly for the better come with the cost of migrating
 users from the old ways to the new ways;
-and an important point part of keep this cost low is precisely to support
+and an important element of keeping this cost low is precisely to support
 modular partial upgrades of code and data where users do @emph{not} need
 to coordinate so as to upgrade all at the same time@xnote["."]{
-  Common Lispers have continuously maintained backward compatibility with older programs;
+  Common Lispers have continuously maintained some level of backward compatibility
+  with older programs;
   programs from the 1980s on can run largely unmodified,
   and even those from the 1950s-1970s can often be run
   with a small compatibility layer and local changes.
@@ -1632,9 +1731,14 @@ to coordinate so as to upgrade all at the same time@xnote["."]{
   The approach does not scale directly to larger ecosystems,
   yet can still generalize somewhat to those ecosystems:
   between having more resources from a broader community,
-  and working with a panel of popular, interesting and feature-exercising packages,
+  and working with a panel of the most popular, most interesting and
+  most extreme feature-exercising packages,
   it is very possible to check that you’re not breaking things faster than you’re fixing them,
-  and that you can provide a workable migration path for software you do break.
+  and that you can provide a workable migration path for software you do break;
+  you might still break some outliers at times, yet with a suitable attitude,
+  make amends to accommodate their authors and users, and keep
+  the overall benefits of staying within your software ecosystem
+  above its costs for the community at large.
 
   Lispers therefore do not look kindly upon
   Pythonistas, who bungled a 12-year long migration from Python 2 to incompatible Python 3,
@@ -1646,8 +1750,8 @@ to coordinate so as to upgrade all at the same time@xnote["."]{
   incrementally to support both versions.
   Rubyists took “only” 4-5 years to migrate from Ruby 1.8 to incompatible 1.9
   because their ecosystem is more centralized, and moved with Ruby-on-Rails.
-  Meanwhile, wholly incompatible Perl 6 was a migration too far for Perl Mongers,
-  and the community waned: nothing kills a language like knowing it has no future.
+  Meanwhile, wholly incompatible Perl 6 was a migration too far for most Perl Mongers,
+  and the community waned: nothing kills a community like knowing it has no future.
 }
 Thus, @principle{modularity is an important property of programs as they evolve}
 and not just as they may be snapshotted.
@@ -1666,7 +1770,7 @@ and for portability reasons the standard must accommodate them all.
 
 The least bad thing implementers can do for undefined behavior is
 to raise an error when the conditions are detected,
-if possible at compile-time, or else a runtime:
+if possible at compile-time, or else at runtime:
 presumably, there are easier ways to raise an error,
 so the condition will not be @emph{intentionally} used for error
 (though Hyrum’s Law might prove otherwise),
@@ -1739,8 +1843,7 @@ Such a schedule enables users to become aware of compatibility issues before the
 and address them when they are under less pressure from more urgent issues, thereby decreasing
 the overall cost of using your software over time.
 
-
-@subsubsection{Reflections on Trusting Trust}
+@subsection{Reflections on Trusting Trust}
 
 Some “clever” people will reply that instead of having human programmers
 enforce the invariants “by hand” at great cost, you could instead
@@ -1748,38 +1851,44 @@ have AIs enforce them “by token” at comparatively low cost, at scale.
 Why of course. But how much will or should you trust a metric ton of slop?
 The AIs can code well, much better than humans, maybe even perfectly—but
 the problem is the cost of trusting them.
-The AIs can also be biased, lazy, malicious, or controled by your enemies.
+The AIs can also be biased, lazy, malicious, or controlled by your enemies.
 
 Well, say the “clever” people, AIs in this regard are no worse than humans!
 But the means of trusting humans, and the cost of those means,
-where and when they succeed, and where and when they fail, have been developed for millenia.
+where and when they succeed, and where and when they fail, have been developed for millennia.
 The issue is largely priced into the cost of software development already.
 And those means are social, civil, criminal and ultimately military accountability—do
 a bad deed, pay a dear price.
 There is no accountability for “AI”, at least as currently used in 2026
 (when there are actual autonomous agents, they will be more like humans
 from the economic point of view, and the issue is back to square one,
-just at larger scales and higher speeds.)
+just at larger scales and higher speeds).
 Therefore, even though those AIs may scale well, trust in “them” doesn’t.
-Though the actual trust is in the supply chain that provides and hosts the AIs @~cite{Thompson1984}:
-Good luck trying to get accountability for AI bugs from your current of future AI provider.
+AI requires trust not just from the marginal AI agent, but
+from the entire supply chain that provides and hosts the agents @~cite{Thompson1984};
+and good luck trying to get accountability for AI bugs from your current or future AI provider.
 
 To avoid misplaced trust, programmers will be well inspired to have
 those AIs produce as little code as possible,
 of as high level of abstraction as possible,
-while the bulk of the “code” is processed by algorithms.
-i.e. produce auditable specifications (in the sense of formal methods) @; TODO cite Goguen1978 Guttag1978 Guttag1980 Jones1986
-at as high-level of abstraction as possible,
-while their implementation is algorithmically proven correct.
+while the bulk of the “code” is processed and verified by algorithms.
+In other words, programmers must produce auditable specifications
+(in the sense of formal methods). @; TODO cite Goguen1978 Guttag1978 Guttag1980 Jones1986
 Where AI scaling can change what those algorithms do is that instead
 of having so many approximations and heuristics in necessarily limited static analyzers,
 it becomes affordable, even necessary, to move the static analyzers out of the interface,
-and abolish the “bondage and discipline” of static types with standardized typesystems,
-to replace them by correctness specifications where the AIs provide proofs of correctness
-(that they can indeed at times generate with static analyzers as available strategies),
-which both allows arbitrary clever low-level code that no standardized typesystem accepts
+and abolish the “bondage and discipline” of static types from standardized typesystems.
+The current typesystems represent tradeoffs that do not make sense anymore
+between expressiveness and static analyzability by algorithms both
+implementable by advanced human programmers
+yet that yield error messages interpretable by average human programmers.
+They will likely be replaced by more expressive systems
+that enable more precise correctness specifications,
+with AIs provide proofs of correctness.
+This change will allow both allows arbitrary clever low-level code
+that no standardized typesystem would accept
 and would be prohibitive to get the world to accept in the next version of the standard,
-yet brings the correctness that static types promise and consistently fail to provide.
+yet brings a level of correctness that static types promised yet consistently failed to provide.
 
 This strategy has been argued for humans before, but was never affordable at their scale.
 At its heart is the @emph{de Bruijn criterion} for a system:
@@ -1788,21 +1897,8 @@ definitions that can be agreed upon, and the bulk of the code
 can be automatically verified correct from there.
 @; TODO cite DeBruijn1968 DeBruijn1970 Milner1972LCF Barendregt2001 Barendregt2005
 
-@subsubsection{Blah Bloh Blih}
+@subsection{Blah Bloh Blih}
 
-Thus, exposing allocation and assignment does not by itself implement
-our lazy modular semantics, but can provide tools with which to implement it.
-The remaining responsibility need not fall on the application programmer:
-the client may itself be a library, generated code or another implementation component@xnote["."]{
-  Some languages deliberately stop at comparatively concrete primitives,
-  leaving higher-level protocols to their clients, traditionally human programmers.
-  Other systems supply those protocols while internally using similarly concrete primitives.
-  A low-level interface can be appropriate for a compiler or optimizer
-  even when its invariants would be unreasonable to maintain manually in application code.
-  Human-written and AI-generated code can occupy either side of such a boundary.
-}
-
-The lower the boundary, the more obligations it exposes.
 An imperative initialization protocol splits the computation of an object
 into allocation and initialization stages,
 and leaves it to its clients to ensure that every field is initialized once before it is used.
@@ -1865,51 +1961,7 @@ That effort has to earn its keep through the savings discussed earlier.
 Being more clever underneath an abstraction boundary does not, by itself,
 change the semantics promised above it or the obligations imposed on its clients.
 
-@subsection{From Computation to Structure}
-
-So far in this chapter I’ve focused on the computational aspect
-of how objects are brought into existence:
-how to think about them algorithmically;
-the importance of staging (second-class vs first-class)
-in determining what algorithms are even possible;
-how the duality of computation and value arises;
-how to implement the recursion inherent to modular definitions.
-
-Each of these topics by itself is vast:
-the theory of algorithms, even restricted to implementing things as simple as finite maps;
-the theory of performance in the abstract
-(asymptotic or algorithmic complexity, models for large memory),
-in the concrete (memory hierarchy and other practical limits to scaling),
-and in-between (cache-oblivious algorithms);
-values, hierarchies of computations, type and effect systems,
-or concretely space and time overhead associated with calling conventions
-and choices of encodings for suspensions and outcomes;
-staged computations, moving termination issues to the meta-level,
-bootstrap issues, how to support staging, and interaction loops involving it,
-in toolchains and down to the operating system level.
-
-The interaction between these topics is vaster still.
-There is no room in this book to contain them, only to frame them
-in a way that reveals relationships you might not otherwise notice in the extant literature.
-I am inviting you, the reader, to consider the tradeoffs involved
-when implementing objects—not in the narrow sense of minor optimizations
-after having accepted the semantics and ABI of some language you are extending,
-but in the broader sense of all the semantics you could be considering.
-For the choice of semantics will affect not just the performance of the programs you write,
-but what programs you might be writing instead under different semantic assumptions.
-I am hoping to inspire some of you to explore heretofore unexplored territory
-in the modular and extensible design and implementation of software.
-
-But I’ll stop here for now with these lofty goals
-(that, lofty as they may be, sometimes involve very low-level details).
-Let us now focus instead on pragmatic and familiar details of
-how to concretely represent objects at the end of these computations.
-However computations are suspended,
-once enough is known about their outcomes,
-their residual structure can be represented directly
-and optimized for the operations that will consume it.
-
-@subsubsection{Modular and Unmodular Object Initialization}
+@subsection{Modular and Unmodular Object Initialization}
 
 TODO: Move the below to Recursion, @secref{IRS} @; Initializing Recursive Structures
 
@@ -1960,13 +2012,13 @@ if they are to be called before the object is fully initialized.
 “Use at your own risk”.
 
 
-
-
 An object needs a usable representation even while its recursive initialization is in progress;
 layout is not only something chosen after computation “settles”.
 Builder objects: “solves” initialization, but explicit staging,
 much reduces modularity in initialization.
 
+
+@; Covered in Lifetime Staging ???
 TT
 Different invariants become available at different lifetime stages: construction, initialized/mature object, perhaps later frozen/sealed stages.
 Therefore an implementation may change representation after initialization.
@@ -1983,9 +2035,6 @@ Classes, explicit or inferred
 inline cache structures) - adding fields dynamically (hash-consing; issue with suffix classes).
 Prefix layout for slots of suffix classes.
 Property storage (in-object vs external).
-
-@; TODO the layout is largely independent from how suspension is implemented.
-@; susp{i,R_i} ? {i,(susp(R_i)} ? {i,susp_i(R_i)} ? susp{i,susp_i(R_i)} ?
 
 @section[#:tag "OL"]{Object Layout}
 
@@ -2027,12 +2076,60 @@ given the construction of OO in previous chapters:
 
 * become / change-class, cost of indirection vs read-barrier vs global rewrite
 
+* the layout is largely independent from how suspension is implemented.
+@; susp{i,R_i} ? {i,(susp(R_i)} ? {i,susp_i(R_i)} ? susp{i,susp_i(R_i)} ?
+
+
 At no point(?!) do we need to invent specific optimizations for OO,
 we can just apply generic record optimization. OO (especially (mostly) 2nd class Class OO)
 just provides context of structure, knowledge and expectations for optimizations.
 As usual, we follow our "understand semantics, and optimizations follow" principle.
 
 @; How many shapes for how many meanings? => object layout
+
+@subsection{From Computation to Structure}
+
+So far in this chapter I’ve focused on the computational aspect
+of how objects are brought into existence:
+how to think about them algorithmically;
+the importance of staging (second-class vs first-class)
+in determining what algorithms are even possible;
+how the duality of computation and value arises;
+how to implement the recursion inherent to modular definitions.
+
+Each of these topics by itself is vast:
+the theory of algorithms, even restricted to implementing things as simple as finite maps;
+the theory of performance in the abstract
+(asymptotic or algorithmic complexity, models for large memory),
+in the concrete (memory hierarchy and other practical limits to scaling),
+and in-between (cache-oblivious algorithms);
+values, hierarchies of computations, type and effect systems,
+or concretely space and time overhead associated with calling conventions
+and choices of encodings for suspensions and outcomes;
+staged computations, moving termination issues to the meta-level,
+bootstrap issues, how to support staging, and interaction loops involving it,
+in toolchains and down to the operating system level.
+
+The interaction between these topics is vaster still.
+There is no room in this book to contain them, only to frame them
+in a way that reveals relationships you might not otherwise notice in the extant literature.
+I am inviting you, the reader, to consider the tradeoffs involved
+when implementing objects—not in the narrow sense of minor optimizations
+after having accepted the semantics and ABI of some language you are extending,
+but in the broader sense of all the semantics you could be considering.
+For the choice of semantics will affect not just the performance of the programs you write,
+but what programs you might be writing instead under different semantic assumptions.
+I am hoping to inspire some of you to explore heretofore unexplored territory
+in the modular and extensible design and implementation of software.
+
+But I’ll stop here for now with these lofty goals
+(that, lofty as they may be, sometimes involve very low-level details).
+Let us now focus instead on pragmatic and familiar details of
+how to concretely represent objects at the end of these computations.
+However computations are suspended,
+once enough is known about their outcomes,
+their residual structure can be represented directly
+and optimized for the operations that will consume it.
 
 @subsection{Suffix Specifications}
 
@@ -2061,7 +2158,6 @@ as with multiple inheritance. However, when caching record shapes,
 mind that these shapes must be distinguished not just by the set of identifiers they bind,
 but also by the ordered subset of fields defined by their suffix as opposed to
 specifications not included in the suffix.
-}
 
 @subsection[#:tag "RI"]{Repeated Inheritance}
 @epigraph{
@@ -2084,7 +2180,7 @@ who loves typing boilerplate, wasting tokens and context on boilerplate,
 and using blub languages without macros.
 You may standardize those macros if you do it a lot.
 If you want multiple As in your B, just declare as many A-typed fields as you like,
-or an array, or a your favorite container full of As.
+or an array, or your favorite container full of As.
 There is no need for this concept. Just regular fields.
 
 Snyder (for “encapsulation” reasons) and Stroustrup (for “performance” reasons)
@@ -2092,11 +2188,10 @@ thought they could force a simpler tree data structure
 as a substitution for the more complex inheritance DAG of multiple inheritance,
 without understanding that multiple inheritance was solving a specific problem,
 and that its semantics was therefore not arbitrary.
-It’s as stupid as selling square pegs as solutions to fit a round holes
+It’s as stupid as selling square pegs as solutions to fit a round hole
 just because you know how to manufacture square pegs for cheaper.
-Of course the real idiots in the story are the buyers, not the sellers.
-Snyder happily didn’t have many buyers because Lispers aren’t idiots.
-Unlike Stroustrup.
+Of course the actual fools in the story are the buyers, not the sellers.
+Snyder happily didn’t have many buyers because most Lispers aren’t such fools.
 
 Now, there is the additional problem that in C++ you are supposed to be able to fit
 a pointer to an “internal” A that also knows it is really an internal part of an enclosing
@@ -2108,8 +2203,8 @@ a pair of two pointers, one to the inner A, the other to the outer B
 or a pointer to an A plus an outward path to the outer B).
 Anyway, in any other language you could just use a “fat pointer”
 made of two regular pointers, when for some twisted reason you truly wanted
-to be able to point within an object.
-But in C++ for historical and backwards compatibility reasons (“,
+to be able to point to some subobject within an object.
+But in C++ for historical and backwards compatibility reasons,
 you have to squeeze that fat pointer into regular pointer-size
 (or make all regular pointers fatter, which goes against the spirit of “performance”)@xnote["."]{
   Pointers to C++ member functions, that are not subject to these historical compatibility reasons,
@@ -2118,7 +2213,8 @@ you have to squeeze that fat pointer into regular pointer-size
   involved in the semantics and implementation of C++.
 }
 Once you understand that the semantics issues of repeated inheritance lie entirely
-in this pointer compression, it becomes an artificial problem of low-level representation.
+in this pointer compression, it becomes an artificial problem of low-level representation
+for a programming language feature that is obviously not essential to OO.
 
 The C++ standard ABI @~cite{Itanium1999}
 uses a particular representation of repeated classes:
@@ -2148,7 +2244,7 @@ to conscript a few unused bits off from the pointers
 (that some hardware already mask for you, and that are also cheap to mask in software),
 and use them as a count for which repetition of A within B you mean; and if you “only”
 have 6 bits of “free” count, you can always fall back to the “many vtables” strategy
-if you have more than 64 repetitions of a class@xnote["."]{
+whenever a class somehow contains more than 64 repetitions of some polymorphic ancestor@xnote["."]{
   As of 2026, the most popular CPU architecture, the Intel x64, has 64-bit addresses;
   but the hardware only manages only 48 or 57 bits of actual virtual address space.
   Recent CPU variants are even kind enough to make 15 or 6 of the high bits available
@@ -2175,9 +2271,9 @@ for polymorphic classes that are actually repeated.
 Now, whichever representation trick you use for repeated inheritance, it’s all fun and games,
 but a huge pointless waste of one of the scarce resources of the computing arts:
 the time and attention from authors of compilers.
-Really, shame on Stroustrup.
 All that for a dubious “feature” that is the non-solution to a non-problem
 because the language authors never stopped to understand what OO was actually about.
+I will not hide my contempt for this aspect of C++.
 
 The larger point of this section is not to laugh at how bad C++ may be,
 but to realize that @principle{you should think in terms of the higher meaning of your programs},
@@ -2204,7 +2300,7 @@ Inline caching per call-site @~cite{Deutsch1984 Hoelzle1991}, caching per-functi
 Method combinations: precomputing effective methods.
 Sealing and devirtualization.
 Type feedback and speculation—JIT at the atomic block level, not call site level.
-Fast paths (statically or dynamicall compiled) and fallback (dynamic: deoptimization and bailout).
+Fast paths (statically or dynamically compiled) and fallback (dynamic: deoptimization and bailout).
 Caching and invalidation for dynamic class hierarchies.
 Usual optimization techniques after having expanded the OO semantics;
 but also typical OO patterns for what is static|dynamic{JITable|random}.
@@ -2310,7 +2406,7 @@ of the machine state.
 Purity or statefulness is a matter of the programmer’s point of view,
 not intrinsic properties of the underlying computation.
 What @emph{is} an intrinsic property of computation on the other hand is
-that it can and will be decomposed many layers of implementations.
+that it can and will be decomposed many layers of implementation.
 
 @section{Bootstrapping an Implementation}
 

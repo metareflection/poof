@@ -1,4 +1,5 @@
-#lang racket ;; -*- Scheme -*-
+#lang at-exp racket
+;; -*- Scheme -*-
 
 (provide (all-defined-out))
 
@@ -10,7 +11,8 @@
          (only-in scriblib/footnote note define-footnote)
          (only-in scriblib/render-cond cond-element cond-block)
          (only-in scribble/html-properties css-addition html-defaults)
-         (only-in scribble/latex-properties tex-addition make-tex-addition latex-defaults))
+         (only-in scribble/latex-properties tex-addition make-tex-addition latex-defaults)
+         (only-in scribble/text output))
 
 (require scribble/html-properties)
 #;
@@ -41,6 +43,14 @@
 (define (pretitle content) (make-paragraph (make-style 'pretitle '()) content))
 (define (tex . args) (tex-elem (apply exact-chars args)))
 (define (noindent) (tex "\\noindent"))
+
+(define (at-exp->string . pieces)
+  (define out (open-output-string))
+  (output pieces out)
+  (get-output-string out))
+
+(define (at-exp->bytes/utf-8 . pieces)
+  (string->bytes/utf-8 (apply at-exp->string pieces)))
 
 ;; TODO: find how to insert raw html
 ;;(define (Html . args) (html-only (apply elem #:style (make-style #f '(exact-chars)) args)))
@@ -73,18 +83,18 @@
   (make-style
    #f
    (list (make-tex-addition
-          (bytes-append
-           #"\n\\usepackage{epigraph}\n"
-           #"\\setlength\\epigraphwidth{.70\\textwidth}\n"))
+          @at-exp->bytes/utf-8{
+\usepackage{epigraph}
+\setlength\epigraphwidth{.70\textwidth}})
          (make-css-addition
-          (bytes-append
-           #".epigraph { "
-           #"  width: 70%; max-width: 70%;"
-           #"  font-size: 0.95em; "
-           #"  margin-left: 30%; }\n"
-           #".epigraph-attribution { margin-top: 1em; font-style: normal;"
-           #"  font-size: 0.90em; color: #555; }\n"
-           )))))
+          @at-exp->bytes/utf-8{
+.epigraph {
+  width: 70%; max-width: 70%;
+  font-size: 0.95em;
+  margin-left: 30%; }
+.epigraph-attribution {
+  margin-top: 1em; font-style: normal;
+  font-size: 0.90em; color: #555; }}))))
 
 (define (epigraph-attribution attribution)
   (if attribution
@@ -114,12 +124,11 @@
   (make-style
    #f
    (list (make-css-addition
-          (bytes-append
-           #".book-abstract { "
-           #"  margin: 2em auto 2em 2em; max-width: 90%;"
-           #"  font-size: 0.92em; "
-           #"  line-height: 1.2; }\n"
-           ))
+          @at-exp->bytes/utf-8{
+.book-abstract {
+  margin: 2em auto 2em 2em; max-width: 90%;
+  font-size: 0.92em;
+  line-height: 1.2; }})
          (make-tex-addition
           #"\\usepackage{changepage}"))))
 
@@ -179,6 +188,10 @@
       (cons (make-paragraph plain heading)
             blocks))]))
 
+(define (linebreak* [tex-spacing #f])
+  (if (and (render-latex?) tex-spacing)
+      (tex "\\\\[" tex-spacing "]")
+      (linebreak)))
 (define (tex-linebreak)
   (when/list (render-latex?) (linebreak)))
 (define ~~
@@ -231,14 +244,15 @@
      x
      (tex "\\end{minipage}\\end{center}\\vspace*{\\fill}\\cleardoublepage{}")))))
 
-(require racket/runtime-path
-          racket/system
-          racket/port
-          racket/string)
+(require racket/date
+         racket/port
+         racket/runtime-path
+         racket/string
+         racket/system)
 
 (define-runtime-path book-dir ".")
 
-(define (git-version [match #f])
+(define (git-version [match #f] [dir book-dir])
    (define git (find-executable-path "git"))
    (if git
        (let ([ok? #f])
@@ -253,3 +267,49 @@
                           (if match (list "--match" match) '())))))))
          (if ok? (string-trim output) "unversioned"))
        "unversioned"))
+
+(define (git-revision-date [dir book-dir])
+  (define git (find-executable-path "git"))
+
+  (define (git-output . args)
+    (define out (open-output-bytes))
+    (and git
+         (parameterize ([current-input-port (open-input-bytes #"")]
+                        [current-output-port out]
+                        [current-error-port (open-output-nowhere)])
+           (apply system* git "--no-optional-locks" "-C" dir args))
+         (get-output-bytes out)))
+
+  (define (dirty-mtime status)
+    (define root-output (git-output "rev-parse" "--show-toplevel"))
+    (and root-output
+         ;; Strip the terminating newline, preserving whitespace in the path.
+         (let ([root (bytes->path
+                      (subbytes root-output 0 (sub1 (bytes-length root-output))))])
+           (for/fold ([latest #f])
+                     ([entry (in-list (regexp-split #rx#"\0" status))]
+                      #:when (positive? (bytes-length entry)))
+             ;; Each entry is two status bytes, a space, then the path.
+             (define path (build-path root (bytes->path (subbytes entry 3))))
+             (define mtime
+               (with-handlers ([exn:fail:filesystem? (lambda (_) #f)])
+                 (hash-ref (file-or-directory-stat path #t) 'modify-time-seconds)))
+             (cond
+               [(not mtime) latest]
+               [latest (max latest mtime)]
+               [else mtime])))))
+
+  (define status
+    (git-output "status" "--porcelain=v1" "-z"
+                "--no-renames" "--untracked-files=all"))
+  (define timestamp
+    (cond
+      [(not status) #f]
+      [(positive? (bytes-length status)) (dirty-mtime status)]
+      [else
+       (define commit
+         (git-output "log" "-1" "--no-show-signature" "--no-notes"
+                     "--format=%ct" "HEAD" "--"))
+       (and commit (string->number (string-trim (bytes->string/utf-8 commit))))]))
+  (parameterize ([date-display-format 'iso-8601])
+    (date->string (seconds->date (or timestamp (current-seconds)) #f))))

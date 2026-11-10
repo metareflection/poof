@@ -387,7 +387,8 @@
     while explicitly documenting that it could be usefully read and written.
 
     The ADVISE facility prefigured, and quite likely indirectly inspired,
-    Cannon 1979’s method combinations.
+    Cannon 1979’s method combinations
+    (possibly via the Interlisp manual, or MACLISP's TRACE facility).
     Note that compared to ADVISE (and to later Lisp method combinations),
     the concatenation semantics of Simula 67, with its “inner” marker, is inside-out.
     Also, ADVISE extends functions in-place (modifying the existing function),
@@ -400,10 +401,8 @@
     as it simultaneously extends all the existing callers.
     If you didn’t want the original touched, you could retrieve the pure semantics
     by simply defining a new function that calls the original one;
-    and then you could further modify the new one in place or purely, if desired.
-
-}}
-% https://www.bitsavers.org/pdf/bbn/The_BBN-LISP_System_Apr69.pdf section XIX
+    and then you could further modify the new one in place or purely, if desired.}}
+% https://www.bitsavers.org/pdf/bbn/The_BBN-LISP_System_Apr69.pdf section XIX p 281
 % https://softwarepreservation.computerhistory.org/LISP/bbnlisp/TenexLispRef_Jul71.pdf section XIX
 % https://softwarepreservation.computerhistory.org/LISP/uppsala/Haraldson-LISP_details.pdf section 26
 
@@ -1325,7 +1324,8 @@
 
     The MIT Lisp Machine Manual from 1981 onward (3rd edition and later) includes Flavors.
     The first academic publication on Flavors would be Moon 1986’s paper on New Flavors.
-    An October 1980 CADR backup tape shows Flavors implemented as a short, 1428-line program.
+    The October 17th 1980 ITS backup tape of the MIT CADR Lisp Machine
+    shows Flavors implemented as a short, 1428-line program.
     It linearizes the “component flavors” (ancestors in my book) that a flavor “depends-on”
     by left-to-right depth-first search with duplicate elimination;
     then, in a second pass, appends other flavors it “includes” to act as defaults
@@ -1365,6 +1365,22 @@
     and you could conceivably create
     your own method combination to generate an arbitrary combined method
     (but AFAIK no one did it with function composition).
+
+    As to the genealogy of ideas, the author and witnesses from the time
+    were not available for comment, so I can only make conjectures.
+    Linearization is an idea out of left field if you don’t have method combinations,
+    but is a very natural and obvious idea if you do have method combinations.
+    Therefore, I strongly suspect that Cannon got the idea of method combinations first.
+    The names before and after ostensibly come from Teitelman’s ADVISE rather than
+    from MACLISP’s later TRACE facility that had broadly similar entry and exit options.
+    And while there is evidence that contemporary MIT Lisp hackers were familiar with
+    Teitelman’s thesis and the Interlisp manual that included ADVISE
+    (e.g. dlw and rms discussing advise as a matter of common knowledge
+    on the bug-lispm mailing-list in October 1980, as a feature to add to the Lisp Machine,
+    which it would be between the 3rd and 4th editions of the Chinual),
+    and dlw (Daniel Weinreb) is named by Cannon in the thanks of his report,
+    this is all circumstantial evidence at best.
+    Yet, to me at least, strong enough evidence to make a weak but definite opinion.
   }
 }
 
@@ -5071,10 +5087,11 @@
     4. Hidden private state in OO makes it hardest to address the nuisance that state is.
     Yet OO was popular for bad reasons
     (wrong: easy to learn, makes reuse easier; hype, sells solutions to its own problems).
+
     This essay is fantastic in how much good and bad arguments it packs in so few words.
     Let’s just say that Erlang does everything be blames OO for, just
     at the different granularity of processes—which does make a difference,
-    that could be argued is for the better, but isn’t in that essay.
+    that could be argued is for the better, but isn’t argued in that essay.
     The second and fourth point are quite true for mainstream mutable Class OO languages
     (C++, Java, C#, etc.) but actually are not features of OO, only of those languages.
     The “explosion” of definitions is a real issue in OO in general, though,
