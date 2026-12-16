@@ -15,7 +15,7 @@
 % * Only include a URL that includes the full text in free access (PDF, PS, etc.), at least borrowable,
 %   don’t include a URL that merely repeats the DOI with unless it includes a free-access full text.
 % * If the fulltext is paywalled, try a sci-hub.ru prefix or archive.org search to see if available there.
-%   Often, the book collecting the proceedings of a conference is available on archive.org or z-library.sk
+%   Often, the book collecting the proceedings of a conference is available on archive.org or z-lib.sk
 %   rather than the individual article itself. Sometimes, someone has the full text on github.
 % * Prefer WebPage (with lastchecked={YYYY-MM-DD} entry) over Online or Misc where applicable.
 % * attribute={value}, --- no spaces immediately around =
@@ -2024,7 +2024,7 @@
   }
 }
 
-% https://z-library.sk/book/kJR6rW5nRN/to-mock-a-mockingbird-and-other-logic-puzzles-including-an-amazing-adventure-in-combinatory-logic.html
+% https://z-lib.sk/book/wEq8vXwr9D/to-mock-a-mockingbird-and-other-logic-puzzles-including-an-amazing-adventure-in-combinatory-logic.html
 % See also https://dkeenan.com/Lambda/index.htm
 @Book{Smullyan1985,
   author={Smullyan, Raymond},
@@ -2674,20 +2674,31 @@
 
 % Cite instead DeMichiel1987 ???
 % https://www.researchgate.net/publication/220178512_Common_Lisp_Object_System_Specification_X2JI3_Document_88-002R
-% https://link.springer.com/content/pdf/10.1007/bf01806962.pdf
+% doi={10.1007/bf01806962}, https://link.springer.com/content/pdf/10.1007/bf01806962.pdf => 1989 publication in Lisp and Symbolic Computation
+% https://www-old.sigmod.org/publications/dblp/db/journals/sigplan/sigplan23.html
+% ch1 https://dreamsongs.com/Files/concepts.pdf
+% ch2 https://dreamsongs.com/Files/Functions.pdf
 @Article{Bobrow1988,
-  title={Common Lisp Object Specification X3J13},
-  author={Daniel G. Bobrow and Linda D. DeMichiel and Richard P. Gabriel and Sonya E. Keene and Gregor Kiczales and David A. Moon},
+  title={Common Lisp Object System Specification X3J13},
+  author={Daniel G. Bobrow and Linda G. DeMichiel and Richard P. Gabriel and Sonya E. Keene and Gregor Kiczales and David A. Moon},
   journal={SIGPLAN Notices 23 (Special Issue)},
   year={1988},
-  doi={10.1007/bf01806962},
+  month=sep,
+  url={https://softwarepreservation.computerhistory.org/LISP/common_lisp_family.html},
   note={
-    This paper is a chapter of the Common Lisp specification then in the process of being standardized.
-    The introduction is very short, and most of the paper is a description of the API,
-    primitive by primitive. There is no presentation of the concepts.
-    But the paper shows that CLOS was already mature in 1988 (the standard was finalized in 1994).
-  }
-}
+    On June 15, 1988, X3J13 accepted the first two chapters of this specification
+    for inclusion in Common Lisp, showing that CLOS was already mature in 1988
+    (the standard was finalized in 1994).
+    Chapter 28 of CLtL2 reproduces both chapters, with minor editorial changes by Steele.
+
+    CLOS has some support for code and data upgrade:
+    Chapter 2 illustrates {update-instance-for-redefined-class}
+    by converting Cartesian coordinates to polar coordinates while preserving object identity.
+    However, there is no corresponding protocol for updating existing activation records.
+    For the separate issue of when compiled calls must respect redefinition,
+    see the Common Lisp HyperSpec, section 3.2.2.3, on {notinline}.
+    Also, the Common Lisp standard includes no treatment of concurrency.}}
+
 
 @InProceedings{Felleisen1988,
   author={Matthias Felleisen},
@@ -6308,7 +6319,7 @@
 }
 
 % https://dl.acm.org/doi/10.5555/2688794 -- not valid on doi.org
-% https://z-library.sk/book/pdRzZxxaRo/functional-programming-in-scala.html
+% https://z-lib.sk/book/gK5K4kk897/functional-programming-in-scala.html
 @Book{Chiusano2014,
   title={Functional Programming in Scala},
   author={Chiusano, Paul and Bjarnason, Rúnar},
@@ -7153,6 +7164,24 @@
 
 %% 2026
 
+@misc{Rideau2026Creators,
+  author={François-René Rideau},
+  title={Creators, Turtles and Puppeteers:
+           Three Axes of Runtime Reflection for Simpler, Safer Computing},
+  year={2026},
+  month=dec,
+  eprint={2612.24412},
+  archivePrefix={arXiv},
+  primaryClass={cs.PL},
+  url={https://arxiv.org/abs/2612.24412},
+  note={
+    First formal publication on the three axes of reflection,
+    generalized migration and a reflective architecture based on back-computations,
+    as lifted from my unpublished thesis.
+
+    Submitted to the Substrates 2027 workshop.}
+}
+
 @WebPage{Rideau2026cxx,
   author={François-René Rideau},
   title={c4-mixins},
@@ -7178,6 +7207,7 @@
     and you must use the Internet Archive for that.
   }
 }
+
 %  1 Python
 %  2 C
 %  3 C++

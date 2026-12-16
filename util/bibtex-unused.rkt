@@ -77,7 +77,13 @@
       (define ldb (hash-count raw))
       (fprintf out "~a bibliography entries total" ltbs)
       (unless (= ldb ltbs)
-        (fprintf out ", but ~a in db" ldb))
+        (fprintf out ", but ~a in db" ldb)
+        (for ([keys (in-list (group-by string-foldcase keys-in-order))]
+              #:when (pair? (cdr keys)))
+          (fprintf out "\nDuplicate key: ~a" (string-join keys " ")))
+        (for ([key (in-list keys-in-order)]
+              #:unless (hash-has-key? raw (string-foldcase key)))
+          (fprintf out "\nMissing from db: ~a" key)))
       (unless (zero? lubs)
         (fprintf out ", ~a used, ~a unused:\n~a" (- ltbs lubs) lubs (car ubs))
         (for ([key (in-list (cdr ubs))]) (fprintf out " ~a" key)))

@@ -3791,7 +3791,7 @@
   note={Formalizes mixin-style recursive module composition under call-by-value, illuminating initialization and recursion issues hidden by lazy models.}
 }
 
-% multimethods + types
+% multimethods + types XXXXXX
 @Article{Millstein2002,
   author={Todd Millstein and Craig Chambers},
   title={Modular Statically Typed Multimethods},
@@ -4019,6 +4019,30 @@
   doi={10.1007/1-4020-8141-3_35},
   url={https://doi.org/10.1007/1-4020-8141-3_35},
   note={Studies conflicts between inheritance and subtyping for classes and mixins: ordinary width/depth subtyping on inheritable entities can be type-unsafe even though it is sound for objects. It develops a safe subtyping discipline for first-class mobile classes and mixins, and is directly relevant to the distinction between inheritance and subtyping.}
+}
+
+@InProceedings{Bracha2004,
+  author={Gilad Bracha and David Ungar},
+  title={Mirrors: Design Principles for Meta-level Facilities of Object-Oriented Programming Languages},
+  booktitle={Proceedings of the 19th Annual ACM SIGPLAN Conference on Object-Oriented Programming, Systems, Languages, and Applications},
+  series={OOPSLA '04},
+  year={2004},
+  month=oct,
+  pages={331--344},
+  publisher={ACM},
+  doi={10.1145/1028976.1029004},
+  url={https://bracha.org/mirrors.pdf},
+  note={
+    Identifies three principles for reflective architectures:
+    encapsulation of implementation details,
+    separation of meta-level facilities from base-level functionality,
+    and correspondence between the concepts exposed by reflection
+    and those of the language.
+    Advocates mirrors as separate objects providing reflective access,
+    with benefits for distribution, deployment, and metaprogramming.
+    Relevant to separating an object's ordinary interface
+    from the protocols used to inspect and manipulate it.
+  }
 }
 
 % https://sci-hub.ru/10.1007/978-3-540-39993-3_3
@@ -5960,6 +5984,31 @@
     Of particular relevance for its metacircular and extensible architecture:
     much of the compiler is written in Koru itself, and programs can replace
     or extend compiler passes and other language mechanisms.}
+}
+
+% Yes but can it handle openly recursive modules with multiple inheritance?
+@PhdThesis{Sano2026,
+  author={Jin Sano},
+  title={Functional Programming with Hypergraph Transformation},
+  school={Waseda University},
+  year={2026},
+  month=jul,
+  doi={10.48550/arXiv.2611.31858},
+  url={https://arxiv.org/abs/2611.31858},
+  eprint={2611.31858},
+  archivePrefix={arXiv},
+  primaryClass={cs.PL},
+  note={
+    Introduces λGT, a call-by-value functional language with first-class
+    port hypergraphs and graph pattern matching.
+    Its type system describes global graph shape invariants,
+    including structures with sharing and cycles.
+    Linear implication types describe incomplete graphs arising during matching;
+    the extended system requires dynamic checks in general,
+    with a statically safe fragment that eliminates them.
+    Relevant to functional representations of interconnected structures
+    and the distinction between local interface types and global invariants.
+  }
 }
 
 @Misc{Yang2026,

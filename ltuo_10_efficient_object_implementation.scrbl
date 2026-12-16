@@ -16,17 +16,16 @@
 }
 The efficient implementation of object systems is far too vast a topic
 for this chapter to cover in detail:
-from source language to source language, from object system to object system,
-and from target machine to target machine,
+across source languages, across object systems, across target machines,
 there are too many moving parts, variants and parameters,
-the relative importance of which change quickly over time;
-such that the details that work in one case don’t apply to the others,
-and a complete working example for one system would take a lot of space in the book,
+the relative importance of which change quickly over time.
+Moreover, the details that work in one case won’t apply to the others,
+and a complete working example system would require a lot of space,
 yet not be of much help to any reader’s future implementation.
 
-Instead of a long catalog of techniques that will be obsolete
+Thus, instead of a long catalog of techniques that will be obsolete
 before the notional ink on the book’s pages is dry,
-I will thus take a completely different approach:
+I will take a completely different approach:
 explaining how to @emph{think} about the efficient implementation of objects.
 The main theses of this chapter are as follows:
 @itemize[
@@ -42,11 +41,12 @@ The main theses of this chapter are as follows:
       I personally prefer the term @emph{back-object protocol};
       I will briefly explain my terminology.}]
 
-If what you’re looking for is a bag of tricks, then
-look at the papers I cite; or ask your friendly neighborhood AI:
-it was trained on those papers as well as on
-the implementations of many actual languages and object systems,
-that use those published tricks, as well as many unpublished ones.
+If what you’re looking for is a bag of tricks, then look at the papers I cite,
+and at the implementations of actual languages and object systems that interest you.
+As usual, you may ask your friendly neighborhood AI:
+it was likely trained on those papers as well as on these implementations,
+that use those published tricks, as well as many unpublished ones;
+and it can further inspect and explain the latest source code.
 
 @section[#:tag "TMoI"]{The Meaning of Implementation}
 @epigraph{
@@ -81,7 +81,7 @@ not of the thing they have discovered, not of themselves.
 @subsection{Implementing It Right}
 As for what it even means for something to be an implementation,
 this is another vast topic, but one I happen to have studied in depth,
-so I will direct you to my works @~cite{Rideau2018 FarePhD}.
+so I will direct you to my works @~cite{Rideau2018 FarePhD Rideau2026Creators}.
 
 An implementation is a correspondence between two computing systems,
 one (relatively more) abstract, being implemented,
@@ -109,7 +109,7 @@ for instance, to write formal proofs of correctness about executable code in typ
 
 @subsection{Layers of Implementation}
 
-Here is some vocabulary I coined @~cite{FarePhD}
+Here is some vocabulary I coined @~cite{FarePhD Rideau2026Creators}
 to precisely name the elements of an implementation.
 When considering how one computing system may or may not implement another,
 the more abstract system is typically pictured above, and I use the prefix “hyper” for it:
@@ -148,7 +148,7 @@ and @emph{planes of control} (prefixes @emph{back-/fore-}), @; TODO secref
 that are often conflated under the names or concepts of
 “metaprogram”, “metaobject”, “metacircular evaluator”, “reflection”, “representation”, etc.
 By having distinct names for these independent concepts,
-we can better understand what they do and what they don’t.
+we can better understand what they do and what they don’t @~cite{Rideau2026Creators}.
 
 @section[#:tag "RR"]{Representing Records}
 
@@ -506,7 +506,7 @@ automatically detected by the implementation, or anything in-between.
 When some clear event separates two stages of computation,
 I will use the prefix @emph{pre-} to denote
 the computation that happens before the event, and its attributes,
-and the prefix @emph{post-} to denote those after the event.
+and the prefix @emph{post-} to denote those after the event@~cite{Rideau2026Creators}.
 This chapter is about efficient implementation;
 therefore I will focus on those pre-computations that can be used
 to efficiently implement post-computations,
@@ -1477,33 +1477,42 @@ or they may involve semi-automation by some form of AI
 More generally, I think of each layer as providing some invariants
 (logical properties of the overall programming system)
 while requiring the other layers to provide those other invariants it needs to do its job.
-And that’s an important dimension of design:
-how to divide responsibilities for those invariants between layers,
-and which are the invariants required or provided by each specific layer—and,
-in an extensible model, which invariants are inherited from a layer being extended,
-or overridden by a layer extension.
+In a way, it is “just” modularity, but along a dimension of design that is often neglected:
+Most programmers of most languages tend to believe there is only one rigid language
+that matters (sometimes two, when they delve into lower-level details).
+But those who write Lisp macros, and Embedded DSLs in any number of languages,
+understand that languages are not that rigid, and that one may usefully design
+one’s own tower of implementations,
+with many layers between which to divide responsibilities for the many invariants that matter.
+This division of responsibilities may in turn be done in a modular and extensible way.
+@; TODO secref TMoI above; below MOP? Towers?
 The very idea of layers of implementation is that each layer only needs to solve
 one or a few issues, while leaving other issues to be solved by layers above or below it.
 No layer has to fully solve them all.
 
-In the next section, I will expand specifically on the challenges of this last dimension.
-
 @section{Division of Semantic Labor} @; Negotiating Abstraction Boundaries
 
 @subsection{Semantics Second}
-
-The above dimensions, save the last, each offered a menu of techniques you could apply
-to achieve more performance in computing OO programs...
-in exchange for invariants that would have to be enforced somehow.
-The last dimension then offered to explicitly design
-who is responsible for enforcing each of the necessary invariants:
-the “system”, or the “user” of the language at the interface of each layer.
+@subsubsection{Who Will Guard the Invariants?}
+The above dimensions each offered a menu of techniques you could apply
+to achieve more computing performance out of some piece of software...
+in exchange for invariants that would have to be enforced somehow
+by other pieces of software it interacts with.
+The question then is
+whether the piece of software at hand should enforce its correctness invariants,
+or whether its clients should partake in the enforcement.
 
 In the @emph{semantics first} approach, the obvious reply is that
-the only 100% correct—sound and complete—answer is: the system.
-Otherwise, the system is not even implementing the semantics that matters!
+the only 100% correct—sound and complete—answer is:
+yes, every piece of software should enforce all the invariants of the semantics it implements.
+Otherwise, it is not even implementing the semantics that matters!
 As for discovering optimization invariants dynamically or enforcing them statically,
-the only 100% correct answer is: dynamically.
+the only 100% correct answer is: dynamically,
+because most interesting invariants are complex enough that
+there is no way to enforce statically without rejecting valid programs. @; TODO cite Rice theorem
+And only implementing the semantics in the necessarily limited easy cases
+that your static analysis recognizes, while dropping the ball when the going gets tough,
+is cheating, and fails to completely implement the intended semantics.
 At least these are the answers for first-class OO@xnote["."]{
   For second-class OO, these answers should apply to the metaprogram that uses OO
   and generates the non-OO code to be used at the next stage:
@@ -1511,46 +1520,77 @@ At least these are the answers for first-class OO@xnote["."]{
   in what modular extensibility it can offer.
   Thus, for instance, in a theorem prover that might not directly support OO
   in its base language (due to termination issues with arbitrary open recursion),
-  OO metaprogrammers should be able to provide required termination proofs
-  with a user-provided tactic
-  rather than a single system-provided tactic that rejects the metaprogram if it fails.
+  OO metaprogrammers should be able to provide required termination proofs;
+  and they shouldn’t be limited to a single system-provided tactic
+  that rejects the metaprogram if it fails;
+  instead they should accept arbitrary user-provided (tactics leading to) proofs.
 }
-Otherwise you’re cheating by only implementing the semantics in the necessarily limited easy cases
-that your static analysis recognizes, while dropping the ball when the going gets tough.
-Anything else is 100% wrong.
 
+@subsubsection{The Limits of Semantics First}
 And yet... OO itself, or whichever semantic feature, language or system is being considered,
 is but the means of writing the higher programs that actually matter:
 whatever the actual end-user needs, that the programmer means—or at least means to mean.
 Implementing the general case the naive way is inefficient.
 Dynamic optimizations may improve on it, but consume more time and more space, and
 rely on fallible heuristics that sometimes make things worse—and are tricky to get 100% right.
+Meanwhile, even dynamically checking invariants is often too expensive to be practical.
 Forgoing the ability to efficiently implement that which you really mean
 just so a semantic system can be implemented in a 100% correct way
 is just a case of sacrificing the ends to the means.
 
-Purists should consider that no finite computer system can ever implement
-any of their infinite calculi in a 100% correct way, and either forsake their absurd mandates,
+The purist take on “semantics first” can be easily debunked:
+no finite computer system can ever implement any of the infinite formal calculi
+that purists demand should be implemented in a 100% correct way (sound and complete).
+Thus, purists have to either forsake their absurd mandate,
 or forsake computing altogether.
-By contrast, the layered approach I have been proposing accommodates the limitations
-of computer hardware as well as software.
-No piece of software has to be complete, only complete enough for the job at hand;
-and sound within its limits.
-The @emph{actual} system is more than one particular layer of implementation;
-and it includes the user and the programmer as well as the underlying software system they use.
-The implementation of this larger system is what matters, and can be usefully divided into layers.
-Some layers are implemented by software algorithms, other layers below by electronic hardware,
-and yet other layers above by humans... or AIs.
-Each layer contributes to the larger semantics by trading invariants for behavior
-with the layers below and above:
-“give me some invariant, I will give you some efficient behavior that exploits it”.
-That’s not wrong, that’s a fact, a necessity.
+Now, once you realize that completeness is impossible,
+the completeness of semantics yields to more practical incompleteness;
+totality is replaced by partiality.
+As for soundness, it is possible, and necessary
+(or else computers can be wholly replaced by magic 8-balls);
+but it is OK for this soundness to be conditional on
+invariants provided by other parts of the software.
+Not every piece of software has to soundly support the totality
+of the potentially infinite computations they implement;
+it just has to soundly implement enough of its computation
+to fulfill the actual interactions with the users.
 
-The question then is what makes overall economic sense for the participants.
-Focusing too much on one specific layer and trying to make it more correct than makes economic sense,
+@subsubsection{The Actual Semantics to Put First}
+One way of looking at this phenomenon is to reframe the @emph{actual} system
+of which to study or engineer the semantics as the end-to-end interaction with the end-user.
+That interaction has or should have a well-defined meaning, that must be implemented correctly.
+Any infinite formal calculus, pure lazy functional object model or otherwise,
+any software module, implementation layer, or program fragment, exists to support that interaction.
+And it is perfectly fine, and often required, to sacrifice the completeness (and even soundness)
+of one of those fragments, as long as the overall completeness and soundness
+of the (very finite) end-user interaction is preserved.
+That some software fragment shall not fully implement some abstract model is expected;
+it is normal that its proper operation should depend on
+invariants to be provided by other fragments whose behavior must remain within tolerated limits.
+
+Partiality is especially necessary when factoring software into layers of implementation:
+Abstract reasoning in the upper layers is much easier in some logical formalism
+that is close to mathematics, unconstrained by resources, and
+able to express arbitrarily large and elaborate concepts,
+that may involve infinite spaces of possibilities.
+At the other end, concrete reasoning in the lower layers is much easier in a formalism
+that is close to what the hardware provides,
+conscious of the fine behavior of physical resources.
+In between the two, at least some implementation layers will necessarily have to be incomplete.
+
+@subsubsection{Economics Before Semantics}
+
+Another way of looking at this phenomenon is as “semantics second”:
+supporting the complete semantics comes second to more practical considerations.
+Whether looking at a fragment of the software or at the whole of it,
+the reframed question is what makes overall economic sense for the participants
+(developers, users, operators, end-users).
+Focusing too much on one specific piece of software (module, layer, etc.) and
+trying to make it more correct than makes economic sense,
 ignoring the cost of getting it right, is a common failure mode for experts.
-Not focusing enough on the same layer and not caring about its correctness,
-ignoring the cost of getting it wrong, is a common failure mode for non-experts.
+Not focusing enough on the same piece of software and not caring enough
+about its completeness and soundness, ignoring the cost of getting it wrong,
+is a common failure mode for non-experts.
 In both cases, the issue is a myopia wherein everyone fails to look at the bigger picture,
 because it involves uncomfortable areas one doesn’t understand
 and often doesn’t personally care to understand.
@@ -1558,6 +1598,13 @@ and often doesn’t personally care to understand.
 @subsection{Layering Negotiations}
 
 @XXXX{XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX}
+
+“give me some invariant, I will give you some efficient behavior that exploits it”.
+Each layer trades invariants with layers below,
+whether implemented in hardware or as software “virtual machines”,
+and with layers above,
+whether written by humans or AIs, or generated by algorithms from yet higher layers:
+
 
 Inasmuch as this chapter @emph{does} advocate “semantics first”,
 the slogan should not be understood as putting
@@ -1963,7 +2010,8 @@ change the semantics promised above it or the obligations imposed on its clients
 
 @subsection{Modular and Unmodular Object Initialization}
 
-TODO: Move the below to Recursion, @secref{IRS} @; Initializing Recursive Structures
+TODO: Move the below to Recursion, @secref{IRS} @;{ Initializing Recursive Structures }
+
 
 An essential constraint about object representation, yet one easy to overlook at first,
 is that the object must be referenceable and usable during its own initialization.
